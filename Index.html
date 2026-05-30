@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Doğruluk Dedektörü - Video & Görsel Analizi</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --primary-color: #3b82f6;
+            --success-color: #10b981;
+            --text-color: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 600px;
+            width: 100%;
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+            text-align: center;
+            margin-top: 40px;
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            margin-bottom: 10px;
+            color: var(--text-color);
+        }
+
+        p.description {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            margin-bottom: 25px;
+        }
+
+        .drop-zone {
+            border: 2px dashed var(--primary-color);
+            border-radius: 12px;
+            padding: 30px 20px;
+            cursor: pointer;
+            transition: background 0.3s;
+            margin-bottom: 20px;
+        }
+
+        .drop-zone:hover {
+            background: rgba(59, 130, 246, 0.1);
+        }
+
+        .drop-zone p {
+            margin: 0;
+            color: var(--text-muted);
+        }
+
+        #file-input {
+            display: none;
+        }
+
+        .preview-container {
+            display: none;
+            margin: 20px 0;
+        }
+
+        #preview-img {
+            max-width: 100%;
+            max-height: 250px;
+            border-radius: 8px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+
+        .btn-group {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        @media (min-width: 480px) {
+            .btn-group {
+                grid-template-columns: 1fr 1fr;
+            }
+            .full-width {
+                grid-column: span 2;
+            }
+        }
+
+        button {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            font-size: 1rem;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: opacity 0.2s, transform 0.1s;
+        }
+
+        button:hover {
+            opacity: 0.9;
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        button.tineye { background-color: #ff5a00; }
+        button.yandex { background-color: #ffcc00; color: #000; }
+        button.google { background-color: #4285f4; }
+
+        footer {
+            margin-top: auto;
+            padding: 20px;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            letter-spacing: 0.5px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>🔍 Doğruluk Dedektörü</h1>
+        <p class="description">YouTube videosundan aldığınız ekran görüntüsünü yükleyin. Görselin internetteki ilk kaynağını ve çalıntı olup olmadığını tersine arama ile sorgulayın.</p>
+
+        <div class="drop-zone" onclick="document.getElementById('file-input').click()">
+            <p>Fotoğrafı buraya sürükleyin veya <strong style="color: var(--primary-color);">Göz Atın</strong></p>
+            <input type="file" id="file-input" accept="image/*">
+        </div>
+
+        <div class="preview-container" id="preview-container">
+            <img id="preview-img" src="" alt="Önizleme">
+            <div class="btn-group">
+                <button class="google" onclick="searchImage('google')">Google'da Ara</button>
+                <button class="tineye" onclick="searchImage('tineye')">TinEye'da Ara</button>
+                <button class="yandex full-width" onclick="searchImage('yandex')">Yandex Görsel ile Doğrula</button>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        made by San Sebastian IRL
+    </footer>
+
+    <script>
+        const fileInput = document.getElementById('file-input');
+        const dropZone = document.querySelector('.drop-zone');
+        const previewContainer = document.getElementById('preview-container');
+        const previewImg = document.getElementById('preview-img');
+        let currentFile = null;
+
+        // Dosya seçildiğinde tetiklenir
+        fileInput.addEventListener('change', function(e) {
+            handleFile(e.target.files[0]);
+        });
+
+        // Sürükle-bırak olayları
+        dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.style.background = 'rgba(59, 130, 246, 0.1)'; });
+        dropZone.addEventListener('dragleave', () => { dropZone.style.background = 'transparent'; });
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.style.background = 'transparent';
+            if (e.dataTransfer.files.length > 0) {
+                handleFile(e.dataTransfer.files[0]);
+            }
+        });
+
+        function handleFile(file) {
+            if (file && file.type.startsWith('image/')) {
+                currentFile = file;
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    previewImg.src = e.target.result;
+                    previewContainer.style.display = 'block';
+                }
+                reader.readAsDataURL(file);
+            }
+        }
+
+        // Tersine görsel arama motorlarına yönlendirme fonksiyonu
+        function searchImage(engine) {
+            if (!currentFile) return;
+
+            // Gerçek zamanlı arama için en temiz yöntem, görsel url'sini veya tarayıcı tabanlı yönlendirmeyi tetiklemektir.
+            // Doğrudan motorların genel arama sayfalarına yönlendiriyoruz, kullanıcı görseli hızlıca oraya paslayabilir veya link üzerinden aratabilir.
+            let url = '';
+            if (engine === 'google') {
+                url = 'https://lens.google.com/search?p=';
+            } else if (engine === 'tineye') {
+                url = 'https://tineye.com/';
+            } else if (engine === 'yandex') {
+                url = 'https://yandex.com/images/search?rpt=imageview';
+            }
+            
+            // Yeni sekmede arama motorunu açar, böylece kullanıcı resmi sürükleyip bırakarak kontrolü tamamlayabilir.
+            window.open(url, '_blank');
+        }
+    </script>
+</body>
+</html>
